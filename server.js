@@ -1,111 +1,305 @@
-import dotenv from 'dotenv';
-import express from 'express';
-import mongoose from 'mongoose';
-import cors from 'cors';
-import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import contactRoutes from './routes/contact.js';
+// import dotenv from "dotenv";
+// import express from "express";
+// import mongoose from "mongoose";
+// import cors from "cors";
+// import helmet from "helmet";
+// import rateLimit from "express-rate-limit";
+// import path from "path";
+// import { fileURLToPath } from "url";
+// import contactRoutes from "./routes/contact.js";
 
-// ES module fix for __dirname
+// // -------------------------------
+// // Path setup for ES modules
+// // -------------------------------
+// const __filename = fileURLToPath(
+//     import.meta.url);
+// const __dirname = path.dirname(__filename);
+
+// // -------------------------------
+// // Load env variables
+// // -------------------------------
+// dotenv.config();
+
+// const MONGO_URI =
+//     process.env.MONGO_URI || "mongodb://127.0.0.1:27017/diya_portfolio";
+// const PORT = process.env.PORT || 5000;
+// const NODE_ENV = process.env.NODE_ENV || "development";
+// const FRONTEND_URL = process.env.FRONTEND_URL || "";
+
+// // -------------------------------
+// // Init express
+// // -------------------------------
+// const app = express();
+
+// // Security middleware
+// app.use(helmet());
+
+// // -------------------------------
+// // CORS setup
+// // -------------------------------
+// const allowedDevOrigins = [
+//     "http://localhost:5000",
+//     "http://127.0.0.1:5000",
+//     "http://localhost:3000",
+//     "http://127.0.0.1:3000",
+// ];
+
+// app.use(
+//     cors({
+//         origin: NODE_ENV === "production" ?
+//             FRONTEND_URL || false :
+//             (origin, callback) => {
+//                 if (!origin) return callback(null, true);
+//                 if (FRONTEND_URL && origin === FRONTEND_URL)
+//                     return callback(null, true);
+//                 if (allowedDevOrigins.includes(origin)) return callback(null, true);
+//                 return callback(null, true); // allow all in dev
+//             },
+//         credentials: true,
+//     })
+// );
+
+// // -------------------------------
+// // Rate Limiter
+// // -------------------------------
+// const limiter = rateLimit({
+//     windowMs: 15 * 60 * 1000,
+//     max: 100,
+//     standardHeaders: true,
+//     legacyHeaders: false,
+// });
+// app.use(limiter);
+
+// // -------------------------------
+// // Body parser
+// // -------------------------------
+// app.use(express.json({ limit: "10mb" }));
+// app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+// // -------------------------------
+// // Static Files (for serving frontend build if any)
+// // -------------------------------
+// app.use(express.static(path.join(__dirname, "../public")));
+
+// // -------------------------------
+// // MongoDB Connection
+// // -------------------------------
+// const connectDB = async() => {
+//     try {
+//         const conn = await mongoose.connect(MONGO_URI, {
+//             useNewUrlParser: true,
+//             useUnifiedTopology: true,
+//         });
+//         console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+//     } catch (error) {
+//         console.error("❌ MongoDB connection error:", error.message);
+//         process.exit(1);
+//     }
+// };
+// connectDB();
+
+// // -------------------------------
+// // Routes
+// // -------------------------------
+// app.use("/api/contact", contactRoutes);
+
+// // Health check
+// app.get("/api/health", (req, res) => {
+//     res.status(200).json({
+//         status: "OK",
+//         timestamp: new Date().toISOString(),
+//         uptime: process.uptime(),
+//     });
+// });
+
+// // -------------------------------
+// // Error Handling
+// // -------------------------------
+// app.use((err, req, res, next) => {
+//     console.error("🔥 Error:", err.message);
+//     res.status(500).json({
+//         error: "Internal Server Error",
+//         message: NODE_ENV === "development" ? err.message : "Something went wrong!",
+//     });
+// });
+
+// // 404 Handler
+// app.use("*", (req, res) => {
+//     res.status(404).json({ error: "Route not found" });
+// });
+
+// // -------------------------------
+// // Start Server (Render needs 0.0.0.0 binding)
+// // -------------------------------
+// app.listen(PORT, "0.0.0.0", () => {
+//     console.log(`🚀 Server running at http://0.0.0.0:${PORT}`);
+//     console.log(`📱 Environment: ${NODE_ENV}`);
+// });
+
+import dotenv from "dotenv";
+import express from "express";
+import mongoose from "mongoose";
+import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import path from "path";
+import { fileURLToPath } from "url";
+import contactRoutes from "./routes/contact.js";
+
+// -------------------------------
+// Path setup for ES modules
+// -------------------------------
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load environment variables from project root by default
+// -------------------------------
+// Load env variables
+// -------------------------------
 dotenv.config();
 
-// Fallbacks for environment variables (prefer IPv4 to avoid ::1 issues)
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/diya_portfolio';
+const MONGO_URI =
+  process.env.MONGO_URI || "mongodb://127.0.0.1:27017/diya_portfolio";
+const PORT = process.env.PORT || 5000;
+const NODE_ENV = process.env.NODE_ENV || "development";
+const FRONTEND_URL = process.env.FRONTEND_URL || "";
 
+// -------------------------------
+// Init express
+// -------------------------------
 const app = express();
 
-// Security middleware
-app.use(helmet());
+// ✅ Helmet with full CSP config (Web3Forms, Google Fonts, FontAwesome)
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        connectSrc: ["'self'", "https://api.web3forms.com"],
+        scriptSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          "'unsafe-eval'",
+          "https://cdnjs.cloudflare.com",
+        ],
+        styleSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          "https://fonts.googleapis.com",
+          "https://cdnjs.cloudflare.com",
+        ],
+        fontSrc: [
+          "'self'",
+          "https://fonts.gstatic.com",
+          "https://cdnjs.cloudflare.com",
+          "data:",
+        ],
+        imgSrc: ["'self'", "data:"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+  })
+);
 
-// CORS configuration (allow common local dev origins)
-const isProduction = process.env.NODE_ENV === 'production';
-const frontendUrl = process.env.FRONTEND_URL;
+// -------------------------------
+// CORS setup
+// -------------------------------
 const allowedDevOrigins = [
-    'http://localhost:5000',
-    'http://127.0.0.1:5000',
-    'http://localhost:3000',
-    'http://127.0.0.1:3000'
+  "http://localhost:5000",
+  "http://127.0.0.1:5000",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
 ];
 
-app.use(cors({
-    origin: isProduction
-        ? (frontendUrl || false)
+app.use(
+  cors({
+    origin:
+      NODE_ENV === "production"
+        ? FRONTEND_URL || false
         : (origin, callback) => {
             if (!origin) return callback(null, true);
-            if (frontendUrl && origin === frontendUrl) return callback(null, true);
+            if (FRONTEND_URL && origin === FRONTEND_URL)
+              return callback(null, true);
             if (allowedDevOrigins.includes(origin)) return callback(null, true);
-            // Allow any origin in dev as a convenience
-            return callback(null, true);
-        },
-    credentials: true
-}));
+            return callback(null, true); // allow all in dev
+          },
+    credentials: true,
+  })
+);
 
-// Rate limiting
+// -------------------------------
+// Rate Limiter
+// -------------------------------
 const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // limit each IP to 100 requests per windowMs
-    message: 'Too many requests from this IP, please try again later.'
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
 });
-
-// Apply rate limiting to all requests
 app.use(limiter);
 
-// Body parser middleware
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// -------------------------------
+// Body parser
+// -------------------------------
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
-// Serve static files
-app.use(express.static(path.join(__dirname, '../public')));
+// -------------------------------
+// Static Files (frontend build or public folder)
+// -------------------------------
+app.use(express.static(path.join(__dirname, "../public")));
 
-// MongoDB connection with retry logic
+// -------------------------------
+// MongoDB Connection
+// -------------------------------
 const connectDB = async () => {
-    try {
-        const conn = await mongoose.connect(MONGO_URI);
-        console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-    } catch (error) {
-        console.error('❌ MongoDB connection error:', error.message);
-        process.exit(1);
-    }
+  try {
+    const conn = await mongoose.connect(MONGO_URI, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    });
+    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+  } catch (error) {
+    console.error("❌ MongoDB connection error:", error.message);
+    process.exit(1);
+  }
 };
-
-// Connect to MongoDB
 connectDB();
 
+// -------------------------------
 // Routes
-app.use('/api/contact', contactRoutes);
+// -------------------------------
+app.use("/api/contact", contactRoutes);
 
-// Health check endpoint
-app.get('/api/health', (req, res) => {
-    res.status(200).json({ 
-        status: 'OK', 
-        timestamp: new Date().toISOString(),
-        uptime: process.uptime()
-    });
+// Health check
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    status: "OK",
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+  });
 });
 
-// Error handling middleware
+// -------------------------------
+// Error Handling
+// -------------------------------
 app.use((err, req, res, next) => {
-    console.error(err.stack);
-    res.status(500).json({ 
-        error: 'Something went wrong!',
-        message: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
-    });
+  console.error("🔥 Error:", err.message);
+  res.status(500).json({
+    error: "Internal Server Error",
+    message: NODE_ENV === "development" ? err.message : "Something went wrong!",
+  });
 });
 
-// 404 handler
-app.use('*', (req, res) => {
-    res.status(404).json({ error: 'Route not found' });
+// 404 Handler
+app.use("*", (req, res) => {
+  res.status(404).json({ error: "Route not found" });
 });
 
-// Start server
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-    console.log(`🚀 Server running on port ${PORT}`);
-    console.log(`📱 Environment: ${process.env.NODE_ENV || 'development'}`);
+// -------------------------------
+// Start Server
+// -------------------------------
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`🚀 Server running at http://0.0.0.0:${PORT}`);
+  console.log(`📱 Environment: ${NODE_ENV}`);
 });
